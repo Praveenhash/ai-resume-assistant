@@ -1,12 +1,19 @@
-
 import chromadb
+import os
+from pathlib import Path
 
 
 class VectorStore:
 
     def __init__(self):
+
+        db_path = os.getenv("CHROMA_DB_PATH")
+
+        if not db_path:
+            db_path = str(Path(__file__).resolve().parent / "chroma_db")
+
         self.client = chromadb.PersistentClient(
-            path="./chroma_db"
+            path=db_path
         )
 
         self.collection = self.client.get_or_create_collection(

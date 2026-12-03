@@ -9,10 +9,19 @@ from pypdf import PdfReader
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from rag_service import RAGService
-
+from ingest import ingest_resume
 
 load_dotenv()
-
+RESUME_PDF_PATH = Path(
+    os.getenv(
+        "RESUME_PDF_PATH",
+        str(Path(__file__).resolve().parent / "Praveenkumar_Sulikeri_SWE_resume.pdf")
+    )
+)
+FRONTEND_URL = os.getenv(
+    "FRONTEND_URL",
+    "http://localhost:5173"
+)
 client = Groq(
     api_key=os.getenv("GROQ_API_KEY")
 )
@@ -22,7 +31,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[FRONTEND_URL],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -226,7 +235,7 @@ def read_pdf(file_path: Path):
 
 @app.get("/")
 def home():
-    resume_text = read_pdf(Path("Praveenkumar_Sulikeri_SWE_resume.pdf"))
+    resume_text = read_pdf(RESUME_PDF_PATH)
     resume = parse_resume(resume_text)
     print(resume.model_dump_json(indent=2))
     return {
@@ -239,8 +248,19 @@ rag_service = None
 def initialize_rag():
     global rag_service
 
+    print("Initializing RAG service...")
+
     rag_service = RAGService()
 
+    print("Ingesting resume into ChromaDB...")
+
+    ingest_resume(
+        pdf_path=RESUME_PDF_PATH,
+        embedding_service=rag_service.embedding_service,
+        vector_store=rag_service.vector_store
+    )
+
+    print("RAG service initialized successfully!")
 
 
 @app.post("/chat")
