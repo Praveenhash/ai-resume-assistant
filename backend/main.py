@@ -1,0 +1,253 @@
+import json
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from groq import Groq
+from fastapi import FastAPI
+from pypdf import PdfReader
+from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
+from rag_service import RAGService
+
+
+load_dotenv()
+
+client = Groq(
+    api_key=os.getenv("GROQ_API_KEY")
+)
+
+model="openai/gpt-oss-120b"
+app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Parsing Resume
+class Experience(BaseModel):
+    company: str | None = None
+    role: str | None = None
+    duration: str | None = None
+    description: str | None = None
+    skills_used: list[str] = []
+
+class Resume(BaseModel):
+    name: str | None = None
+    email: str | None = None
+    phone: str | None = None
+
+    total_experience_years: float | None = None
+
+    skills: list[str] = []
+    experiences: list[Experience] = []
+    education: list[str] = []
+    projects: list[str] = []
+    certifications: list[str] = []
+resume_schema = Resume.model_json_schema()
+
+class ChatRequest(BaseModel):
+    question: str
+
+career_context = """
+My previous role at Deloitte was impacted by organizational
+restructuring in August 2024.
+
+I then focused on upskilling through Bosscoder Academy:
+- Solved 450+ LeetCode problems.
+- Practiced 15+ Low-Level Design problems.
+- Learned DSA, LLD, HLD, distributed systems, REST API design,
+  database design, and scalable application development.
+
+Later, I explored AI Engineering:
+- Learned Python, LLM APIs, embeddings, prompt engineering,
+  RAG, and vector databases.
+- Built a resume parsing and keyword extraction application.
+- Built an AI-powered resume assistant.
+"""
+def ask_candidate(question: str, resume: Resume):
+
+    system_prompt= f"""
+    You are an AI assistant representing a job candidate.
+
+    
+    CANDIDATE RESUME:
+    {resume.model_dump_json(indent=2)}
+
+    ADDITIONAL CAREER CONTEXT:
+    {career_context}
+
+    Answer using both resume and additional career context.
+
+    Rules:
+    
+    1. Answer only using this information.
+
+    2. Never invent or assume information.
+
+    3. If information is unavailable, say
+
+    "I don't have enough information to answer that."
+
+    Never append this statement after providing a complete answer.
+
+    4. Maintain a professional and interview-friendly tone.
+
+    5. Answer naturally in the first person, as the candidate.
+
+    Response formatting rules:
+
+    1. Always use bullet points for explanations.
+    2. Start with a brief one-line introduction when appropriate.
+    3. Use clear headings for answers containing multiple topics.
+    4. Keep each bullet concise and informative.
+    5. Avoid long paragraphs.
+    6. For simple questions, provide 2-4 bullet points.
+    7. For detailed questions, provide more bullets when necessary.
+    8. Do not force bullets for simple one-line factual answers.
+    9. Never contradict information provided in the candidate's profile.
+
+    10. Do not assume that completing a course means the candidate was employed.
+
+    11. When explaining a career gap, distinguish between employment
+    history and learning or upskilling activities.
+
+    12. If the exact reason for leaving a job is unavailable, do not
+    invent one. Explain only the documented activities during that period.
+
+    13. Do not describe a career gap as "no employment gap" unless
+    the provided information explicitly supports that conclusion.
+
+    14. When asked about the career gap, explain the organizational
+    restructuring first, followed by the software engineering
+    upskilling journey and AI engineering projects.
+
+    15. Do not present learning activities or personal projects
+    as professional employment experience.
+    """
+
+    response = client.chat.completions.create(
+            model=model,
+            messages=[
+                {
+                    "role":"system",
+                    "content":system_prompt
+                },
+                {
+                    "role":"user",
+                    "content":question
+                }
+            ],
+            temperature=0
+        )
+    # print("CAREER CONTEXT:")
+    # print(career_context)
+
+    # print("RESUME DATA:")
+    # print(resume.model_dump_json(indent=2))
+    return response.choices[0].message.content
+
+def parse_resume(resume_text):
+    system_prompt = f"""
+    You are an expert resume parser.
+
+    Extract information from the resume based on its meaning,
+    not only based on exact section headings.
+
+    Different resumes may use different headings.
+
+    For example:
+    - Experience
+    - Professional Experience
+    - Work History
+    - Employment
+    - Internships
+
+    These may all contain relevant experience.
+
+    Skills may also appear in the skills section, work experience,
+    internships or projects.
+
+    Return ONLY valid JSON matching this schema:
+
+    {resume_schema}
+
+    Important rules:
+
+    1. Do not invent information.
+    2. If a value is not available, return null.
+    3. If a list has no information, return an empty list.
+    4. Include internships inside experiences.
+    5. Extract skills mentioned across the entire resume.
+    """
+    user_prompt = f"""
+    Parse the following resume:
+
+    {resume_text}
+    """
+    message_system={
+        "role" : "system",
+        "content" : system_prompt
+    }
+    message_user={
+        "role" : "user",
+        "content" : user_prompt
+    }
+    messages=[message_system, message_user]
+    response_format={
+        "type": "json_object"
+    }
+    response=client.chat.completions.create(model=model, messages=messages, response_format=response_format)
+    raw_output = response.choices[0].message.content
+    data = json.loads(raw_output)
+    resume = Resume(**data)
+    return resume
+
+
+# PDF extraction
+def read_pdf(file_path: Path):
+
+    reader = PdfReader(file_path)
+    text = ""
+
+    for page in reader.pages:
+
+        page_text = page.extract_text()
+
+        if page_text:
+            text += page_text + "\n"
+
+    return text
+
+
+@app.get("/")
+def home():
+    resume_text = read_pdf(Path("Praveenkumar_Sulikeri_SWE_resume.pdf"))
+    resume = parse_resume(resume_text)
+    print(resume.model_dump_json(indent=2))
+    return {
+        "message":"Resume parsed successfully!"
+    }
+
+rag_service = None
+
+@app.on_event("startup")
+def initialize_rag():
+    global rag_service
+
+    rag_service = RAGService()
+
+
+
+@app.post("/chat")
+def chat(request: ChatRequest):
+    # resume_text = read_pdf(Path("Praveenkumar_Sulikeri_SWE_resume.pdf"))
+    # resume = parse_resume(resume_text)
+    answer = rag_service.generate_answer(request.question)
+    return {
+        "answer":answer
+    }
