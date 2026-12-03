@@ -8,8 +8,8 @@ from fastapi import FastAPI
 from pypdf import PdfReader
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
-from rag_service import RAGService
-from ingest import ingest_resume
+from backend.rag_service import RAGService
+from backend.ingest import ingest_resume
 
 load_dotenv()
 RESUME_PDF_PATH = Path(

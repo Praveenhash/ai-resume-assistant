@@ -1,7 +1,7 @@
 
-from document_processor import extract_text_from_pdf, chunk_text
-from embedding_service import EmbeddingService
-from vector_store import VectorStore
+from backend.document_processor import extract_text_from_pdf, chunk_text
+from backend.embedding_service import EmbeddingService
+from backend.vector_store import VectorStore
 from pathlib import Path
 
 def ingest_resume(pdf_path: str | Path, embedding_service=None, vector_store=None):

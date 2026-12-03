@@ -1,6 +1,6 @@
 
-from embedding_service import EmbeddingService
-from vector_store import VectorStore
+from backend.embedding_service import EmbeddingService
+from backend.vector_store import VectorStore
 from groq import Groq
 import os
 from dotenv import load_dotenv
