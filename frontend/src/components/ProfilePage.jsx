@@ -11,7 +11,7 @@ function ProfilePage() {
       icon: "⌘",
     },
     {
-      number: "400+",
+      number: "450+",
       label: "LeetCode problems",
       icon: "◇",
     },
@@ -52,7 +52,7 @@ function ProfilePage() {
         <div className="profile-hero-content">
           <span className="availability-label">
             <span className="availability-dot"></span>
-            BACKEND ENGINEER
+            SOFTWARE ENGINEER
           </span>
 
           <h2>
@@ -62,7 +62,7 @@ function ProfilePage() {
           <h3>Building reliable systems, one service at a time.</h3>
 
           <p>
-            I'm a Backend Software Engineer with nearly 3 years of professional
+            I'm a Software Engineer with nearly 3 years of professional
             experience, primarily focused on Java, Spring Boot, and
             Microservices, and REST API development.
           </p>

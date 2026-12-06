@@ -1,13 +1,37 @@
 import { useState, useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 
+async function fetchWithRetry(url, options = {}, retries = 3) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const response = await fetch(url, options);
+
+      if (response.ok) {
+        return response;
+      }
+
+      if (response.status < 500) {
+        throw new Error(`Request failed: ${response.status}`);
+      }
+    } catch (error) {
+      if (attempt === retries) {
+        throw error;
+      }
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+  }
+
+  throw new Error("Maximum retry attempts reached");
+}
+
 function ChatWindow() {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState([
     {
       role: "assistant",
       content:
-        "Hello! I'm your AI resume assistant. \nFeel free to ask me anything about my skills, experience, projects or technical expertise.",
+        "Hello! I'm your AI resume assistant.  \nFeel free to ask me anything about my skills, experience,   \nprojects or technical expertise.",
     },
   ]);
   const [loading, setLoading] = useState(false);
@@ -30,6 +54,16 @@ function ChatWindow() {
     });
   }, [messages, loading]);
 
+  useEffect(() => {
+    fetchWithRetry(`${import.meta.env.VITE_API_URL}/health`)
+      .then(() => {
+        console.log("Backend is ready");
+      })
+      .catch((error) => {
+        console.error("Backend health check failed:", error);
+      });
+  }, []);
+
   async function handleSend(customQuestion) {
     const userQuestion = (customQuestion ?? question).trim();
 
@@ -41,19 +75,22 @@ function ChatWindow() {
     setLoading(true);
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response = await fetchWithRetry(
+        `${import.meta.env.VITE_API_URL}/chat`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            question: userQuestion,
+          }),
         },
-        body: JSON.stringify({
-          question: userQuestion,
-        }),
-      });
+      );
 
-      if (!response.ok) {
-        throw new Error("Failed to get response from server");
-      }
+      //   if (!response.ok) {
+      //     throw new Error("Failed to get response from server");
+      //   }
 
       const data = await response.json();
 
@@ -69,7 +106,7 @@ function ChatWindow() {
         {
           role: "assistant",
           content:
-            "Something went wrong. Please check whether the backend is running.",
+            "Sorry, I couldn't process your request right now. Please try again in a moment!",
         },
       ]);
     } finally {
@@ -126,8 +163,7 @@ function ChatWindow() {
                 className="chat-suggestion"
                 onClick={() => handleSuggestionClick(item)}
               >
-                <span>✧</span>
-                {item}
+                {["💼", "⚙️", "📈", "🚀", "🏆", "🔄"][index]} {item}
               </button>
             ))}
           </div>

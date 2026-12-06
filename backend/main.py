@@ -275,6 +275,12 @@ def home():
         "message": "Resume parsed successfully!"
     }
 
+@app.get("/health")
+def health_check():
+    return {
+        "status": "ok"
+    }
+
 
 # RAG initialization
 

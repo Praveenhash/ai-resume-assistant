@@ -146,7 +146,7 @@ function ExperiencePage() {
           <span className="experience-summary-icon">▦</span>
           <div>
             <h3>Professional Experience</h3>
-            <p>Java Backend Engineering</p>
+            <p>Software Engineer (Java)</p>
           </div>
         </div>
 

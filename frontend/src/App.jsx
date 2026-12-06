@@ -56,12 +56,12 @@ function App() {
         {/* Candidate Profile */}
         <div className="sidebar-profile">
           <div className="profile-avatar">
-            PS
+            <img src="/images/avatar.png" alt="Praveenkumar's profile avatar" />
             <span className="avatar-status-dot"></span>
           </div>
 
           <h3>Praveenkumar Sulikeri</h3>
-          <p>Backend Software Engineer</p>
+          <p>Software Engineer</p>
 
           <div className="profile-stats">
             <div>
@@ -77,7 +77,7 @@ function App() {
         </div>
 
         <div className="sidebar-footer">
-          Built with ❤️ using React & FastAPI
+          💡 Driven by curiosity, powered by code 💻
         </div>
       </aside>
 
