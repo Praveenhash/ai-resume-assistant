@@ -42,6 +42,8 @@ model = "openai/gpt-oss-120b"
 
 app = FastAPI()
 
+print("LOADED MAIN.PY FROM:", Path(__file__).resolve())
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_URL],
@@ -340,3 +342,5 @@ def chat(request: ChatRequest):
     return {
         "answer": answer
     }
+
+print("REGISTERED ROUTES:", [route.path for route in app.routes])
