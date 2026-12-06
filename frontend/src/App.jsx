@@ -168,8 +168,10 @@ function App() {
               <h2>Your intelligent resume assistant.</h2>
 
               <p>
-                Ask me anything about my <strong>experience, skills,</strong>{" "}
-                projects or career journey!
+                Ask me anything about my <strong>experience, skills</strong>,{" "}
+                <span className="highlight-primary">
+                  projects or career journey!
+                </span>
               </p>
             </section>
 
